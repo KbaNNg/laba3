@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Solar System: Pro Edition</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/@ionic/core/css/ionic.bundle.css"
+    />
+    <script
+      type="module"
+      src="https://unpkg.com/@ionic/core/dist/ionic/ionic.esm.js"
+    ></script>
+    <script
+      nomodule
+      src="https://unpkg.com/@ionic/core/dist/ionic/ionic.js"
+    ></script>
+    <script
+      type="module"
+      src="https://unpkg.com/ionicons/dist/ionicons/ionicons.esm.js"
+    ></script>
+
+    <style>
+      :root {
+        --ion-toolbar-background: #1a73e8;
+        --ion-toolbar-color: white;
+      }
+      .planet-card {
+        margin: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .card-img-wrapper {
+        width: 100%;
+        aspect-ratio: 1/1;
+        background: black;
+        overflow: hidden;
+      }
+      .card-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero-img {
+        width: 100%;
+        max-height: 350px;
+        object-fit: contain;
+        background: #000;
+        margin: 15px 0;
+        border-radius: 8px;
+      }
+      .mass-label {
+        display: block;
+        margin-top: 5px;
+        color: #5f6368;
+        font-size: 0.85rem;
+      }
+      ion-segment {
+        background: white;
+        border-bottom: 1px solid #e0e0e0;
+      }
+    </style>
+  </head>
+  <body>
+    <ion-app>
+      <ion-router id="main-router">
+        <ion-route url="/" component="page-home"></ion-route>
+      </ion-router>
+
+      <ion-content>
+        <ion-router-outlet></ion-router-outlet>
+      </ion-content>
+
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button id="open-modal">
+          <ion-icon name="add"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
+
+      <ion-modal trigger="open-modal" id="add-modal">
+        <ion-header>
+          <ion-toolbar>
+            <ion-buttons slot="start"
+              ><ion-button id="close-modal">Закрити</ion-button></ion-buttons
+            >
+            <ion-title>Додати планету</ion-title>
+            <ion-buttons slot="end"
+              ><ion-button id="save-planet" strong="true"
+                >Додати</ion-button
+              ></ion-buttons
+            >
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <ion-list>
+            <ion-item
+              ><ion-label position="stacked">Назва</ion-label
+              ><ion-input id="in-name" placeholder="Назва планети"></ion-input
+            ></ion-item>
+            <ion-item
+              ><ion-label position="stacked">URL картинки</ion-label
+              ><ion-input id="in-img" placeholder="https://..."></ion-input
+            ></ion-item>
+            <ion-item
+              ><ion-label position="stacked">Опис</ion-label
+              ><ion-textarea id="in-desc"></ion-textarea
+            ></ion-item>
+            <ion-item
+              ><ion-label position="stacked">Маса (напр. 5.97e24)</ion-label
+              ><ion-input id="in-mass"></ion-input
+            ></ion-item>
+            <ion-item
+              ><ion-label position="stacked">Температура</ion-label
+              ><ion-input id="in-temp"></ion-input
+            ></ion-item>
+          </ion-list>
+        </ion-content>
+      </ion-modal>
+    </ion-app>
+
+    <script>
+      // 1. БАЗОВІ ДАНІ (8 планет)
+      const basePlanets = [
+        {
+          id: "mercury",
+          name: "Меркурій",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg",
+          description: "Найменша планета.",
+          details: {
+            temperature: "430°C",
+            mass: "3.3011×10^23 кг",
+            distance: "57.9 млн км",
+            atmosphere: "Відсутня",
+            satellites: "Немає",
+            missions: ["Mariner 10", "MESSENGER"],
+          },
+        },
+        {
+          id: "venus",
+          name: "Венера",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/e/e5/Venus-real_color.jpg",
+          description: "Пекельна планета.",
+          details: {
+            temperature: "464°C",
+            mass: "4.8675×10^24 кг",
+            distance: "108.2 млн км",
+            atmosphere: "CO2",
+            satellites: "Немає",
+            missions: ["Venera", "Magellan"],
+          },
+        },
+        {
+          id: "earth",
+          name: "Земля",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg",
+          description: "Наша домівка.",
+          details: {
+            temperature: "15°C",
+            mass: "5.97237×10^24 кг",
+            distance: "149.6 млн км",
+            atmosphere: "N2, O2",
+            satellites: "Місяць",
+            missions: ["Apollo", "МКС"],
+          },
+        },
+        {
+          id: "mars",
+          name: "Марс",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/0/02/OSIRIS_Mars_true_color.jpg",
+          description: "Червона планета.",
+          details: {
+            temperature: "-63°C",
+            mass: "6.4171×10^23 кг",
+            distance: "227.9 млн км",
+            atmosphere: "CO2",
+            satellites: "Фобос",
+            missions: ["Curiosity"],
+          },
+        },
+        {
+          id: "jupiter",
+          name: "Юпітер",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter.jpg",
+          description: "Гігант системи.",
+          details: {
+            temperature: "-108°C",
+            mass: "1.8982×10^27 кг",
+            distance: "778.5 млн км",
+            atmosphere: "H2, He",
+            satellites: "79+",
+            missions: ["Juno"],
+          },
+        },
+        {
+          id: "saturn",
+          name: "Сатурн",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg",
+          description: "Планета з кільцями.",
+          details: {
+            temperature: "-139°C",
+            mass: "5.6834×10^26 кг",
+            distance: "1.43 млрд км",
+            atmosphere: "H2, He",
+            satellites: "82+",
+            missions: ["Cassini"],
+          },
+        },
+        {
+          id: "uranus",
+          name: "Уран",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/3/3d/Uranus2.jpg",
+          description: "Крижаний світ.",
+          details: {
+            temperature: "-195°C",
+            mass: "8.6810×10^25 кг",
+            distance: "2.87 млрд км",
+            atmosphere: "Метан",
+            satellites: "27",
+            missions: ["Voyager 2"],
+          },
+        },
+        {
+          id: "neptune",
+          name: "Нептун",
+          image:
+            "https://upload.wikimedia.org/wikipedia/commons/5/56/Neptune_Full.jpg",
+          description: "Далекий гігант.",
+          details: {
+            temperature: "-201°C",
+            mass: "1.02413×10^26 кг",
+            distance: "4.5 млрд км",
+            atmosphere: "Метан",
+            satellites: "14",
+            missions: ["Voyager 2"],
+          },
+        },
+      ];
+
+      // 2. ФУНКЦІЇ ПАРСИНГУ
+      const parseMass = (m) =>
+        parseFloat(
+          m.toString().replace("×10^", "e").replace(" кг", "").replace(",", ".")
+        );
+
+      // 3. КОМПОНЕНТ ГОЛОВНОЇ СТОРІНКИ
+      class HomePage extends HTMLElement {
+        connectedCallback() {
+          this.render();
+          setTimeout(() => this.setupSort(), 100);
+        }
+
+        render() {
+          const local = JSON.parse(localStorage.getItem("planets")) || [];
+          this.allPlanets = [...basePlanets, ...local];
+
+          this.innerHTML = `
+                    <ion-header class="ion-no-border">
+                        <ion-toolbar><ion-title>Сонячна система</ion-title></ion-toolbar>
+                        <ion-toolbar>
+                            <ion-segment id="sortBtn" value="default">
+                                <ion-segment-button value="name-asc"><ion-label>А-Я</ion-label></ion-segment-button>
+                                <ion-segment-button value="name-desc"><ion-label>Я-А</ion-label></ion-segment-button>
+                                <ion-segment-button value="mass"><ion-label>Маса</ion-label></ion-segment-button>
+                            </ion-segment>
+                        </ion-toolbar>
+                    </ion-header>
+                    <ion-content class="ion-padding">
+                        <ion-grid><ion-row id="list"></ion-row></ion-grid>
+                    </ion-content>
+                `;
+          this.displayPlanets(this.allPlanets);
+        }
+
+        displayPlanets(data) {
+          const container = this.querySelector("#list");
+          if (!container) return;
+          container.innerHTML = data
+            .map(
+              (p) => `
+                    <ion-col size="12" size-md="4" size-lg="3">
+                        <ion-router-link href="/${p.id}" style="text-decoration:none">
+                            <ion-card class="planet-card">
+                                <div class="card-img-wrapper"><img src="${p.image}" class="card-img"></div>
+                                <ion-card-header><ion-card-title>${p.name}</ion-card-title></ion-card-header>
+                                <ion-card-content>${p.description}<br><span class="mass-label">Маса: ${p.details.mass}</span></ion-card-content>
+                            </ion-card>
+                        </ion-router-link>
+                    </ion-col>
+                `
+            )
+            .join("");
+        }
+
+        setupSort() {
+          this.querySelector("#sortBtn").addEventListener("ionChange", (e) => {
+            let sorted = [...this.allPlanets];
+            const val = e.detail.value;
+            if (val === "name-asc")
+              sorted.sort((a, b) => a.name.localeCompare(b.name));
+            if (val === "name-desc")
+              sorted.sort((a, b) => b.name.localeCompare(a.name));
+            if (val === "mass")
+              sorted.sort(
+                (a, b) => parseMass(a.details.mass) - parseMass(b.details.mass)
+              );
+            this.displayPlanets(sorted);
+          });
+        }
+      }
+
+      // 4. КОМПОНЕНТ ДЕТАЛЕЙ
+      const getDetailsHTML = (p) => `
+            <ion-header><ion-toolbar><ion-buttons slot="start"><ion-back-button default-href="/"></ion-back-button></ion-buttons><ion-title>${p.name}</ion-title></ion-toolbar></ion-header>
+            <ion-content class="ion-padding">
+                <ion-breadcrumbs><ion-breadcrumb href="/">Головна</ion-breadcrumb><ion-breadcrumb>${p.name}</ion-breadcrumb></ion-breadcrumbs>
+                <img src="${p.image}" class="hero-img">
+                <h2>Інформація</h2><p>${p.description}</p>
+                <div style="margin:10px 0"><ion-chip color="primary">🌡️ ${p.details.temperature}</ion-chip><ion-chip color="success">⚖️ ${p.details.mass}</ion-chip></div>
+                <ion-accordion-group>
+                    <ion-accordion value="1"><ion-item slot="header"><ion-label>Атмосфера</ion-label></ion-item><div class="ion-padding" slot="content">${p.details.atmosphere}</div></ion-accordion>
+                    <ion-accordion value="2"><ion-item slot="header"><ion-label>Супутники</ion-label></ion-item><div class="ion-padding" slot="content">${p.details.satellites}</div></ion-accordion>
+                </ion-accordion-group>
+            </ion-content>
+        `;
+
+      // 5. ЛОГІКА ДОДАВАННЯ
+      customElements.define("page-home", HomePage);
+
+      const refreshApp = () => {
+        const local = JSON.parse(localStorage.getItem("planets")) || [];
+        const combined = [...basePlanets, ...local];
+        const router = document.getElementById("main-router");
+
+        combined.forEach((p) => {
+          const tagName = `page-details-${p.id}`;
+          if (!customElements.get(tagName)) {
+            customElements.define(
+              tagName,
+              class extends HTMLElement {
+                connectedCallback() {
+                  this.innerHTML = getDetailsHTML(p);
+                }
+              }
+            );
+            const route = document.createElement("ion-route");
+            route.setAttribute("url", `/${p.id}`);
+            route.setAttribute("component", tagName);
+            router.appendChild(route);
+          }
+        });
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        refreshApp();
+        const modal = document.querySelector("#add-modal");
+
+        document.getElementById("close-modal").onclick = () => modal.dismiss();
+        document.getElementById("save-planet").onclick = () => {
+          const name = document.getElementById("in-name").value;
+          if (!name) return alert("Назва обов'язкова!");
+
+          const newP = {
+            id: "p-" + Date.now(),
+            name: name,
+            image:
+              document.getElementById("in-img").value ||
+              "https://via.placeholder.com/300",
+            description:
+              document.getElementById("in-desc").value || "Опис відсутній",
+            details: {
+              mass: (document.getElementById("in-mass").value || "0") + " кг",
+              temperature:
+                document.getElementById("in-temp").value || "Невідома",
+              atmosphere: "Дані відсутні",
+              satellites: "Невідомо",
+            },
+          };
+
+          const saved = JSON.parse(localStorage.getItem("planets")) || [];
+          saved.push(newP);
+          localStorage.setItem("planets", JSON.stringify(saved));
+
+          modal.dismiss();
+          refreshApp();
+          document.querySelector("page-home").render();
+        };
+      });
+    </script>
+  </body>
+</html>
